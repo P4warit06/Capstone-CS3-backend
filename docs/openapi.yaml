@@ -1,0 +1,77 @@
+openapi: 3.0.3
+info:
+  title: Capstone CS3 Backend
+  version: 1.0.0
+paths:
+  /v1/users/me:
+    get:
+      summary: Get the authenticated user's profile
+      security:
+        - backendBearerAuth: []
+      responses:
+        '200':
+          description: User profile, including the current display name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/users/me/display-name:
+    put:
+      summary: Set or change the authenticated user's display name
+      security:
+        - backendBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName:
+                  type: string
+                  minLength: 3
+                  maxLength: 30
+                  description: Leading and trailing whitespace is removed.
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Display name is blank or outside the allowed length
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    backendBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Backend JWT returned by POST /v1/auth/sync
+  schemas:
+    User:
+      type: object
+      properties:
+        userId:
+          type: integer
+        email:
+          type: string
+        studentId:
+          type: string
+          nullable: true
+        firstName:
+          type: string
+        lastName:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+  responses:
+    Unauthorized:
+      description: Authentication is required

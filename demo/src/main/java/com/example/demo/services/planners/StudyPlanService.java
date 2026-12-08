@@ -62,7 +62,7 @@ public class StudyPlanService {
     private final PrerequisiteValidationService prerequisiteValidationService;
 
     @Transactional(readOnly = true)
-    public StudyPlanDetailDto getPlanById(String email, Integer planId) {
+        public StudyPlanDetailDto getPlanById(String email, Integer planId) {
         User currentUser = findUserByEmail(email);
         StudyPlan plan = studyPlanRepository.findOwnedPlanById(planId, currentUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Study plan not found"));

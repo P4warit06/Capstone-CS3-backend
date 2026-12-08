@@ -26,7 +26,7 @@ public class User {
     @Column(nullable = false)
     private String lastName;
 
-    @Column(nullable = false)
+    @Column(name = "display_name", nullable = false, length = 30)
     private String displayName;
 
     // Maps to the PostgreSQL enum type "user_role"
