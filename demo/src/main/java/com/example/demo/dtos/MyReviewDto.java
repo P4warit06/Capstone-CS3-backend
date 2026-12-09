@@ -11,6 +11,8 @@ public record MyReviewDto(
         Integer difficultyRating,
         Integer workloadRating,
         String comment,
+        String displayName,
+        boolean useDisplayName,
         String status,
         LocalDateTime createdAt
 ) {}

@@ -102,6 +102,7 @@ public class ReviewsService {
         review.setDifficultyRating(request.difficultyRating());
         review.setWorkloadRating(request.workloadRating());
         review.setComment(comment);
+        review.setUseDisplayName(Boolean.TRUE.equals(request.useDisplayName()));
         review.setStatus(ReviewStatus.visible);
 
         try {
@@ -186,6 +187,8 @@ public class ReviewsService {
                         review.getDifficultyRating(),
                         review.getWorkloadRating(),
                         review.getComment(),
+                        selectedDisplayName(review),
+                        review.isUseDisplayName(),
                         review.getStatus().name(),
                         review.getCreatedAt()))
                 .toList();
@@ -256,13 +259,28 @@ public class ReviewsService {
     public static ReviewDto toDto(Review review) {
         return new ReviewDto(
                 review.getReviewId(),
-                review.getUser() != null ? review.getUser().getDisplayName() : null,
+                selectedDisplayName(review),
                 review.getOverallRating(),
                 review.getDifficultyRating(),
                 review.getWorkloadRating(),
                 review.getComment(),
+                review.isUseDisplayName(),
                 review.getCreatedAt()
         );
+    }
+
+    private static String selectedDisplayName(Review review) {
+        User user = review.getUser();
+        if (user == null) {
+            return null;
+        }
+        if (review.isUseDisplayName()) {
+            return user.getDisplayName();
+        }
+        String firstName = user.getFirstName() == null ? "" : user.getFirstName().trim();
+        String lastName = user.getLastName() == null ? "" : user.getLastName().trim();
+        String realName = (firstName + " " + lastName).trim();
+        return realName.isEmpty() ? null : realName;
     }
 
     private ReviewSummaryDto buildSummary(Integer courseId) {

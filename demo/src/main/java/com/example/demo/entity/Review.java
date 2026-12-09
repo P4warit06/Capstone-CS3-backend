@@ -42,6 +42,9 @@ public class Review {
     @Column(name = "workload_rating", nullable = false)
     private Integer workloadRating;
 
+    @Column(name = "use_display_name", nullable = false)
+    private boolean useDisplayName;
+
     @Column(columnDefinition = "text")
     private String comment;
 

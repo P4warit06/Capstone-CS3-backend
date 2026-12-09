@@ -52,7 +52,7 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
     @EntityGraph(attributePaths = "user")
     Optional<Review> findByUserIdAndCourse_CourseId(Integer userId, Integer courseId);
 
-    @EntityGraph(attributePaths = "course")
+    @EntityGraph(attributePaths = {"course", "user"})
     List<Review> findByUserIdOrderByCreatedAtDescReviewIdDesc(Integer userId);
 
     @Query("""
