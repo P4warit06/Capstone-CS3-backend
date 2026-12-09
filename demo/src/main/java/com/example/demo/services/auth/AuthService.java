@@ -52,7 +52,7 @@ public class AuthService {
         User user = new User();
         user.setEmail(email);
         user.setStudentId(extractStudentId(email));
-        user.setDisplayName(fullName.trim());
+        user.setDisplayName(truncate(fullName.trim(), 30));
         user.setFirstName(firstNonBlank(token.getClaimAsString("given_name"), parts[0]));
         user.setLastName(firstNonBlank(token.getClaimAsString("family_name"), parts.length > 1 ? parts[1] : ""));
         user.setRole(UserRole.student);
@@ -63,6 +63,13 @@ public class AuthService {
             // Two sync calls at the same time: the other one created the user first
             return userRepository.findByEmailIgnoreCase(email).orElseThrow(() -> e);
         }
+    }
+
+    private static String truncate(String value, int maxCodePoints) {
+        int codePointCount = value.codePointCount(0, value.length());
+        return codePointCount <= maxCodePoints
+                ? value
+                : value.substring(0, value.offsetByCodePoints(0, maxCodePoints));
     }
 
     /** SIT accounts only, otherwise 403 (SCRUM-134 condition 1.1). */

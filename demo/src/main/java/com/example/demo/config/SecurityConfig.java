@@ -57,7 +57,8 @@ public class SecurityConfig {
             HttpSecurity http, @Qualifier("plansJwtDecoder") JwtDecoder plansJwtDecoder) throws Exception {
         http
                 .securityMatchers(matchers -> matchers
-                        .requestMatchers("/v1/plans/**", "/v1/saved-courses/**", "/v1/grades/**", "/v1/me/**")
+                        .requestMatchers("/v1/plans/**", "/v1/saved-courses/**", "/v1/grades/**", "/v1/me/**",
+                                "/v1/users/**")
                         .requestMatchers(HttpMethod.POST, "/v1/courses/*/reviews")
                         .requestMatchers(HttpMethod.GET, "/v1/courses/*/reviews/me"))
                 .csrf(AbstractHttpConfigurer::disable)

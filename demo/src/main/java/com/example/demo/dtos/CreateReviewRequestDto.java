@@ -5,5 +5,6 @@ public record CreateReviewRequestDto(
         Integer overallRating,
         Integer difficultyRating,
         Integer workloadRating,
-        String comment
+        String comment,
+        Boolean useDisplayName
 ) {}

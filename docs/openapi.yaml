@@ -1,0 +1,232 @@
+openapi: 3.0.3
+info:
+  title: Capstone CS3 Backend
+  version: 1.0.0
+paths:
+  /v1/users/me:
+    get:
+      summary: Get the authenticated user's profile
+      security:
+        - backendBearerAuth: []
+      responses:
+        '200':
+          description: User profile, including the current display name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/users/me/display-name:
+    put:
+      summary: Set or change the authenticated user's display name
+      security:
+        - backendBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName:
+                  type: string
+                  minLength: 3
+                  maxLength: 30
+                  description: Leading and trailing whitespace is removed.
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Display name is blank or outside the allowed length
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/courses/{courseCode}/reviews:
+    parameters:
+      - name: courseCode
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get course reviews with each author's selected display name
+      responses:
+        '200':
+          description: Course reviews
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseReviewsResponse'
+    post:
+      summary: Create a course review
+      security:
+        - backendBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReviewRequest'
+      responses:
+        '201':
+          description: Created review with selected display name and flag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/courses/{courseCode}/reviews/me:
+    get:
+      summary: Get the authenticated user's review status for a course
+      security:
+        - backendBearerAuth: []
+      parameters:
+        - name: courseCode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Review status and the user's review, if one exists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  canReview:
+                    type: boolean
+                  reason:
+                    type: string
+                    nullable: true
+                  myReview:
+                    allOf:
+                      - $ref: '#/components/schemas/Review'
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/reviews:
+    get:
+      summary: Get the authenticated user's reviews
+      security:
+        - backendBearerAuth: []
+      responses:
+        '200':
+          description: Reviews with selected display name and flag
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyReview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    backendBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Backend JWT returned by POST /v1/auth/sync
+  schemas:
+    CreateReviewRequest:
+      type: object
+      required: [overallRating, difficultyRating, workloadRating]
+      properties:
+        overallRating:
+          type: integer
+        difficultyRating:
+          type: integer
+        workloadRating:
+          type: integer
+        comment:
+          type: string
+          nullable: true
+        useDisplayName:
+          type: boolean
+          default: false
+          description: When omitted, the review uses the author's real name.
+    Review:
+      type: object
+      properties:
+        reviewId:
+          type: integer
+        displayName:
+          type: string
+          nullable: true
+          description: Resolved name to display according to useDisplayName.
+        useDisplayName:
+          type: boolean
+        overallRating:
+          type: integer
+        difficultyRating:
+          type: integer
+        workloadRating:
+          type: integer
+        comment:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    CourseReviewsResponse:
+      type: object
+      properties:
+        summary:
+          type: object
+        reviews:
+          type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/Review'
+            page:
+              type: integer
+            size:
+              type: integer
+            totalElements:
+              type: integer
+              format: int64
+            totalPages:
+              type: integer
+    MyReview:
+      allOf:
+        - $ref: '#/components/schemas/Review'
+        - type: object
+          properties:
+            courseCode:
+              type: string
+            nameTh:
+              type: string
+            nameEn:
+              type: string
+            status:
+              type: string
+    User:
+      type: object
+      properties:
+        userId:
+          type: integer
+        email:
+          type: string
+        studentId:
+          type: string
+          nullable: true
+        firstName:
+          type: string
+        lastName:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+  responses:
+    Unauthorized:
+      description: Authentication is required
