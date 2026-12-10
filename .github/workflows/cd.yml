@@ -21,9 +21,6 @@ concurrency:
   group: deploy-backend
   cancel-in-progress: false
 
-env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/planit-backend
-
 jobs:
   build:
     # รันเฉพาะ CI ของ push บน main ที่ผ่านแล้ว หรือสั่งมือจาก main เท่านั้น (ไม่รับ PR/fork/branch อื่น)
@@ -38,13 +35,17 @@ jobs:
       packages: write
     outputs:
       tag: ${{ steps.vars.outputs.tag }}
+      image: ${{ steps.vars.outputs.image }}
     steps:
       - name: Resolve tag
         id: vars
         env:
           INPUT_TAG: ${{ inputs.tag }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          OWNER: ${{ github.repository_owner }}
         run: |
+          # ชื่อ image ต้องเป็นตัวพิมพ์เล็กทั้งหมด (owner อาจมีตัวพิมพ์ใหญ่ เช่น P4warit06)
+          echo "image=ghcr.io/${OWNER,,}/planit-backend" >> "$GITHUB_OUTPUT"
           if [ -n "$INPUT_TAG" ]; then
             [[ "$INPUT_TAG" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || { echo "invalid tag"; exit 1; }
             echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
@@ -76,7 +77,7 @@ jobs:
         with:
           context: ./demo
           push: true
-          tags: ${{ env.IMAGE }}:${{ steps.vars.outputs.tag }}
+          tags: ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -95,6 +96,7 @@ jobs:
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/planit' }}
       SERVICE: ${{ vars.BACKEND_SERVICE || 'backend' }}
       TAG: ${{ needs.build.outputs.tag }}
+      IMAGE: ${{ needs.build.outputs.image }}
     steps:
       - name: Setup SSH
         env:

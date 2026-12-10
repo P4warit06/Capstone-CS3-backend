@@ -15,7 +15,7 @@ Rollback: Actions → "Backend CD" → Run workflow → ใส่ tag เก่�
    | `VM_KNOWN_HOSTS` | ผลจาก `ssh-keyscan -t ed25519 <host>` (ตรวจ fingerprint ให้ตรงกับ VM จริง) |
    | `VM_PORT` | (ไม่บังคับ) default 22 |
 3. **Variables:** `DEPLOY_PATH` (default `/opt/planit`), `BACKEND_SERVICE` (ชื่อ service ใน compose, default `backend`), `BACKEND_HEALTH_URL` (**บังคับ** — ถ้าไม่ตั้ง job จะล้มเหลว)
-4. **บน VM:** service ใน `docker-compose.yml` ต้องใช้ `image: ghcr.io/<owner>/planit-backend:latest` ส่วนค่า secret ของแอปอยู่ใน `.env` บน VM (`chmod 600`) ห้าม commit
+4. **บน VM:** service ใน `docker-compose.yml` ต้องใช้ `image: ghcr.io/<owner>/planit-backend:latest` (**owner เป็นตัวพิมพ์เล็กทั้งหมด** เช่น `ghcr.io/p4warit06/planit-backend:latest`) ส่วนค่า secret ของแอปอยู่ใน `.env` บน VM (`chmod 600`) ห้าม commit
 5. แพ็กเกจ GHCR ครั้งแรกจะเป็น private — workflow login ชั่วคราวด้วย `GITHUB_TOKEN` เพื่อ pull แล้ว logout ให้ จึงไม่ต้องใช้ PAT
 
 ## ความปลอดภัย
