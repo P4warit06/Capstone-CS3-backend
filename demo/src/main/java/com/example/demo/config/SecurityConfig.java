@@ -21,11 +21,17 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.web.SecurityFilterChain;
 import io.jsonwebtoken.security.Keys;
 import com.example.demo.security.JwtProvider;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
 
 @Configuration
 public class SecurityConfig {
@@ -56,16 +62,33 @@ public class SecurityConfig {
     public SecurityFilterChain applicationSecurityFilterChain(
             HttpSecurity http, @Qualifier("plansJwtDecoder") JwtDecoder plansJwtDecoder) throws Exception {
         http
-                .securityMatchers(matchers -> matchers
-                        .requestMatchers("/v1/plans/**", "/v1/saved-courses/**", "/v1/grades/**", "/v1/me/**",
-                                "/v1/users/**")
-                        .requestMatchers(HttpMethod.POST, "/v1/courses/*/reviews")
-                        .requestMatchers(HttpMethod.GET, "/v1/courses/*/reviews/me"))
+                .securityMatcher("/v1/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(plansJwtDecoder)));
+                        .requestMatchers("/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/v1/staff/**").hasRole("STAFF")
+                        .requestMatchers(HttpMethod.GET,
+                                "/v1/categories", "/v1/categories/**",
+                                "/v1/courses", "/v1/courses/*",
+                                "/v1/tracks", "/v1/tracks/**",
+                                "/v1/courses/*/reviews")
+                        .access((authentication, context) -> {
+                            var currentAuthentication = authentication.get();
+                            boolean guest = currentAuthentication instanceof AnonymousAuthenticationToken;
+                            boolean student = currentAuthentication.getAuthorities().stream()
+                                    .anyMatch(authority -> authority.getAuthority().equals("ROLE_STUDENT"));
+                            return new AuthorizationDecision(guest || student);
+                        })
+                        .requestMatchers(HttpMethod.POST, "/v1/categories/**", "/v1/courses")
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/v1/courses/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/v1/categories/**", "/v1/courses/**")
+                        .hasRole("ADMIN")
+                        .anyRequest().hasRole("STUDENT"))
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt
+                        .decoder(plansJwtDecoder)
+                        .jwtAuthenticationConverter(roleJwtAuthenticationConverter())));
         return http.build();
     }
 
@@ -75,7 +98,9 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/health").permitAll()
+                        .anyRequest().denyAll());
         return http.build();
     }
 
@@ -113,5 +138,17 @@ public class SecurityConfig {
                 .build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(JwtProvider.TOKEN_ISSUER));
         return decoder;
+    }
+
+    private JwtAuthenticationConverter roleJwtAuthenticationConverter() {
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            String role = jwt.getClaimAsString("role");
+            if (role == null || role.isBlank()) {
+                return List.of();
+            }
+            return List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase(Locale.ROOT)));
+        });
+        return converter;
     }
 }
