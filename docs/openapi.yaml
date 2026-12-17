@@ -156,6 +156,83 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/staff/reviews:
+    get:
+      summary: "SCRUM-290: List reviews for staff moderation (newest first)"
+      security:
+        - backendBearerAuth: []
+      parameters:
+        - {name: status, in: query, required: false, schema: {type: string, enum: [APPROVED, FLAGGED, HIDDEN, DELETED]}}
+        - {name: courseCode, in: query, required: false, schema: {type: string}}
+        - {name: page, in: query, required: false, schema: {type: integer, default: 0, minimum: 0}}
+        - {name: size, in: query, required: false, schema: {type: integer, default: 20, minimum: 1, maximum: 100}}
+      responses:
+        '200':
+          description: Paged staff reviews
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content: {type: array, items: {$ref: '#/components/schemas/StaffReview'}}
+                  page: {type: integer}
+                  size: {type: integer}
+                  totalElements: {type: integer}
+                  totalPages: {type: integer}
+        '400': {$ref: '#/components/responses/StaffError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /v1/staff/reviews/{id}/hide:
+    patch:
+      summary: "SCRUM-290: Hide a review (APPROVED/FLAGGED -> HIDDEN)"
+      security:
+        - backendBearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ModerationReasonRequest'}
+      responses:
+        '200': {description: Hidden review, content: {application/json: {schema: {$ref: '#/components/schemas/StaffReview'}}}}
+        '400': {$ref: '#/components/responses/StaffError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/StaffError'}
+        '409': {$ref: '#/components/responses/StaffError'}
+  /v1/staff/reviews/{id}/unhide:
+    patch:
+      summary: "SCRUM-290: Unhide a review (HIDDEN -> APPROVED)"
+      security:
+        - backendBearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Approved review, content: {application/json: {schema: {$ref: '#/components/schemas/StaffReview'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/StaffError'}
+        '409': {$ref: '#/components/responses/StaffError'}
+  /v1/staff/reviews/{id}:
+    delete:
+      summary: "SCRUM-290: Soft-delete a review (APPROVED/FLAGGED/HIDDEN -> DELETED)"
+      security:
+        - backendBearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ModerationReasonRequest'}
+      responses:
+        '200': {description: Deleted review, content: {application/json: {schema: {$ref: '#/components/schemas/StaffReview'}}}}
+        '400': {$ref: '#/components/responses/StaffError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/StaffError'}
+        '409': {$ref: '#/components/responses/StaffError'}
 components:
   securitySchemes:
     microsoftIdTokenAuth:
@@ -169,6 +246,38 @@ components:
       bearerFormat: JWT
       description: Backend JWT returned by POST /v1/auth/sync
   schemas:
+    ModerationReasonRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 500}
+    StaffReview:
+      type: object
+      properties:
+        id: {type: integer}
+        courseCode: {type: string}
+        courseName: {type: string}
+        authorDisplayName: {type: string}
+        overallRating: {type: integer}
+        difficultyRating: {type: integer}
+        workloadRating: {type: integer}
+        comment: {type: string, nullable: true}
+        status: {type: string, enum: [PENDING, APPROVED, FLAGGED, HIDDEN, DELETED]}
+        moderatedBy:
+          type: object
+          nullable: true
+          properties:
+            id: {type: integer}
+            displayName: {type: string}
+        moderationReason: {type: string, nullable: true}
+        moderatedAt: {type: string, format: date-time, nullable: true}
+        createdAt: {type: string, format: date-time}
+    StaffError:
+      type: object
+      properties:
+        status: {type: integer}
+        error: {type: string, enum: [REASON_REQUIRED, INVALID_STATUS_FILTER, INVALID_PAGINATION, FORBIDDEN, REVIEW_NOT_FOUND, INVALID_REVIEW_STATE]}
+        message: {type: string}
     AuthResponse:
       type: object
       properties:
@@ -275,3 +384,9 @@ components:
       description: Authentication is required
     Forbidden:
       description: Email is not eligible to log in or the user's role is not permitted
+    StaffError:
+      description: Staff moderation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StaffError'

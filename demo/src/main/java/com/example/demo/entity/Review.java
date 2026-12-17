@@ -52,7 +52,18 @@ public class Review {
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false, columnDefinition = "review_status")
-    private ReviewStatus status = ReviewStatus.visible;
+    private ReviewStatus status = ReviewStatus.approved;
+
+    // SCRUM-290: Staff ที่จัดการรีวิวล่าสุด (null = ยังไม่เคยถูกจัดการ)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "moderated_by")
+    private User moderatedBy;
+
+    @Column(name = "moderation_reason", columnDefinition = "text")
+    private String moderationReason;
+
+    @Column(name = "moderated_at")
+    private LocalDateTime moderatedAt;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

@@ -2,10 +2,12 @@ package com.example.demo.repository;
 
 import com.example.demo.entity.Review;
 import com.example.demo.entity.ReviewStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -38,7 +40,7 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
             SELECT AVG(overall_rating)
             FROM reviews
             WHERE course_id = :courseId
-              AND status = 'visible'
+              AND status = 'approved'
             """, nativeQuery = true)
     Double getAverageRatingByCourseId(@Param("courseId") Integer courseId);
 
@@ -54,6 +56,25 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
 
     @EntityGraph(attributePaths = {"course", "user"})
     List<Review> findByUserIdOrderByCreatedAtDescReviewIdDesc(Integer userId);
+
+    // SCRUM-290: รายการรีวิวฝั่ง Staff (filter ไม่บังคับ: status, courseCode)
+    @EntityGraph(attributePaths = {"user", "course", "moderatedBy"})
+    @Query("SELECT r FROM Review r")
+    Page<Review> findAllForStaff(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "course", "moderatedBy"})
+    Page<Review> findByStatus(ReviewStatus status, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "course", "moderatedBy"})
+    Page<Review> findByCourse_CourseCode(String courseCode, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "course", "moderatedBy"})
+    Page<Review> findByStatusAndCourse_CourseCode(ReviewStatus status, String courseCode, Pageable pageable);
+
+    // SCRUM-290: ล็อกแถวกัน Staff 2 คนเปลี่ยนสถานะรีวิวเดียวกันพร้อมกัน
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Review r WHERE r.reviewId = :reviewId")
+    Optional<Review> findByIdForUpdate(@Param("reviewId") Integer reviewId);
 
     @Query("""
             SELECT COUNT(r) AS reviewCount,

@@ -46,10 +46,10 @@ class CourseRepositoryTest {
         Course visibleFive = saveCourse("DDD", "data course");
 
         saveReview(hiddenOnly, 5, ReviewStatus.hidden);
-        saveReview(visibleFour, 4, ReviewStatus.visible);
-        saveReview(visibleFour, 4, ReviewStatus.visible);
-        saveReview(visibleFour, 4, ReviewStatus.visible);
-        saveReview(visibleFive, 5, ReviewStatus.visible);
+        saveReview(visibleFour, 4, ReviewStatus.approved);
+        saveReview(visibleFour, 4, ReviewStatus.approved);
+        saveReview(visibleFour, 4, ReviewStatus.approved);
+        saveReview(visibleFive, 5, ReviewStatus.approved);
         entityManager.flush();
 
         Page<Course> result = query(null, false, List.of("__NO_CATEGORY__"), "rating,desc", 0, 10);
@@ -60,7 +60,7 @@ class CourseRepositoryTest {
         assertEquals(List.of("CCC", "DDD", "AAA", "BBB"),
                 countSorted.getContent().stream().map(Course::getCourseCode).toList());
         List<ReviewRepository.CourseReviewStatsView> stats = reviewRepository.getStatsByCourseIds(
-                List.of(noReview.getCourseId(), hiddenOnly.getCourseId()), ReviewStatus.visible);
+                List.of(noReview.getCourseId(), hiddenOnly.getCourseId()), ReviewStatus.approved);
         assertEquals(List.of(), stats);
     }
 
@@ -74,10 +74,10 @@ class CourseRepositoryTest {
         addToCategory(first, category);
         addToCategory(second, category);
         addToCategory(third, category);
-        saveReview(first, 4, ReviewStatus.visible);
-        saveReview(second, 4, ReviewStatus.visible);
-        saveReview(third, 4, ReviewStatus.visible);
-        saveReview(wrongCategory, 5, ReviewStatus.visible);
+        saveReview(first, 4, ReviewStatus.approved);
+        saveReview(second, 4, ReviewStatus.approved);
+        saveReview(third, 4, ReviewStatus.approved);
+        saveReview(wrongCategory, 5, ReviewStatus.approved);
         entityManager.flush();
 
         Page<Course> pageOne = query("data", true, List.of("GE"), "rating,desc", 0, 2);
@@ -92,7 +92,7 @@ class CourseRepositoryTest {
     }
 
     private Page<Course> query(String q, boolean hasCodes, List<String> codes, String sort, int page, int size) {
-        return courseRepository.findCourses(q == null ? "" : q, q != null, hasCodes, codes, sort, ReviewStatus.visible,
+        return courseRepository.findCourses(q == null ? "" : q, q != null, hasCodes, codes, sort, ReviewStatus.approved,
                 PageRequest.of(page, size));
     }
 

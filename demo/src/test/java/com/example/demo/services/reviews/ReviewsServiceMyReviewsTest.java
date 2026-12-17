@@ -69,7 +69,7 @@ class ReviewsServiceMyReviewsTest {
         when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(user));
         when(registrarStudentRepository.findByStudentId("67130500001")).thenReturn(Optional.of(student));
         when(reviewRepository.findByUserIdOrderByCreatedAtDescReviewIdDesc(7))
-                .thenReturn(List.of(review(10, gen101, ReviewStatus.visible)));
+                .thenReturn(List.of(review(10, gen101, ReviewStatus.approved)));
         when(registrarEnrollmentRepository.findRegisteredEnrollmentsBeforeTerm("67130500001", 2568, 1))
                 .thenReturn(List.of(
                         enrollment(1, 2567, 1),
@@ -115,14 +115,14 @@ class ReviewsServiceMyReviewsTest {
         when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(user));
         when(reviewRepository.findByUserIdOrderByCreatedAtDescReviewIdDesc(7)).thenReturn(List.of(
                 review(11, course(1, "INT101"), ReviewStatus.hidden),
-                review(10, course(3, "GEN101"), ReviewStatus.visible)));
+                review(10, course(3, "GEN101"), ReviewStatus.approved)));
 
         List<MyReviewDto> result = reviewsService.getMyReviews(EMAIL);
 
         assertEquals(2, result.size());
         assertEquals("INT101", result.get(0).courseCode());
         assertEquals("hidden", result.get(0).status());
-        assertEquals("visible", result.get(1).status());
+        assertEquals("approved", result.get(1).status());
     }
 
     private static Course course(int id, String code) {
