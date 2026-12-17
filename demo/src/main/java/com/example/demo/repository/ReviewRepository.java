@@ -44,11 +44,9 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
             """, nativeQuery = true)
     Double getAverageRatingByCourseId(@Param("courseId") Integer courseId);
 
-    // SCRUM-206: รายการรีวิวของวิชา (ดึง user มาพร้อมกันเพื่อเอา displayName)
     @EntityGraph(attributePaths = "user")
     Page<Review> findByCourse_CourseIdAndStatus(Integer courseId, ReviewStatus status, Pageable pageable);
 
-    // SCRUM-203: 1 คน 1 รีวิวต่อวิชา (นับรวมรีวิวที่ถูกซ่อน)
     boolean existsByUserIdAndCourse_CourseId(Integer userId, Integer courseId);
 
     @EntityGraph(attributePaths = "user")
@@ -57,7 +55,6 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
     @EntityGraph(attributePaths = {"course", "user"})
     List<Review> findByUserIdOrderByCreatedAtDescReviewIdDesc(Integer userId);
 
-    // SCRUM-290: รายการรีวิวฝั่ง Staff (filter ไม่บังคับ: status, courseCode)
     @EntityGraph(attributePaths = {"user", "course", "moderatedBy"})
     @Query("SELECT r FROM Review r")
     Page<Review> findAllForStaff(Pageable pageable);
@@ -71,7 +68,6 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
     @EntityGraph(attributePaths = {"user", "course", "moderatedBy"})
     Page<Review> findByStatusAndCourse_CourseCode(ReviewStatus status, String courseCode, Pageable pageable);
 
-    // SCRUM-290: ล็อกแถวกัน Staff 2 คนเปลี่ยนสถานะรีวิวเดียวกันพร้อมกัน
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM Review r WHERE r.reviewId = :reviewId")
     Optional<Review> findByIdForUpdate(@Param("reviewId") Integer reviewId);

@@ -3,7 +3,6 @@ package com.example.demo.exceptions;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
-/** SCRUM-290: error ของ Staff review moderation — format { status, error, message } ตาม SCRUM-287 */
 @Getter
 public class StaffReviewException extends RuntimeException {
 

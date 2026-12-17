@@ -2,7 +2,6 @@ package com.example.demo.dtos;
 
 import java.time.OffsetDateTime;
 
-/** SCRUM-290: รีวิว 1 รายการฝั่ง Staff — moderated* เป็น null ถ้ายังไม่เคยถูกจัดการ */
 public record StaffReviewDto(
         Integer id,
         String courseCode,

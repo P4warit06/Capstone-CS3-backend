@@ -27,10 +27,6 @@ import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * SCRUM-290: Staff ซ่อน / ยกเลิกซ่อน / ลบรีวิว
- * ไม่แตะแต้มผู้เขียน (user_points / point_transactions) — ได้แต้มแล้วไม่หักคืน
- */
 @Service
 @RequiredArgsConstructor
 public class StaffReviewsService {

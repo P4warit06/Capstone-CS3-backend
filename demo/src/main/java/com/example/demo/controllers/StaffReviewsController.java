@@ -9,7 +9,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-/** SCRUM-290: Staff จัดการรีวิว — SecurityConfig จำกัด /v1/staff/** ให้ role STAFF */
 @RestController
 @RequestMapping("/v1/staff/reviews")
 @RequiredArgsConstructor

@@ -54,7 +54,6 @@ public class Review {
     @Column(nullable = false, columnDefinition = "review_status")
     private ReviewStatus status = ReviewStatus.approved;
 
-    // SCRUM-290: Staff ที่จัดการรีวิวล่าสุด (null = ยังไม่เคยถูกจัดการ)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "moderated_by")
     private User moderatedBy;
