@@ -3,6 +3,25 @@ info:
   title: Capstone CS3 Backend
   version: 1.0.0
 paths:
+  /v1/auth/sync:
+    post:
+      summary: Synchronize a Microsoft account and return a backend JWT
+      description: >
+        SIT-domain email addresses are created as students unless invited.
+        Other email addresses must exist in users_invitations and have a non-student role.
+      security:
+        - microsoftIdTokenAuth: []
+      responses:
+        '200':
+          description: Backend JWT and synchronized user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/users/me:
     get:
       summary: Get the authenticated user's profile
@@ -17,6 +36,8 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/users/me/display-name:
     put:
       summary: Set or change the authenticated user's display name
@@ -46,6 +67,8 @@ paths:
           description: Display name is blank or outside the allowed length
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/courses/{courseCode}/reviews:
     parameters:
       - name: courseCode
@@ -81,6 +104,8 @@ paths:
                 $ref: '#/components/schemas/Review'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/courses/{courseCode}/reviews/me:
     get:
       summary: Get the authenticated user's review status for a course
@@ -111,6 +136,8 @@ paths:
                     nullable: true
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/me/reviews:
     get:
       summary: Get the authenticated user's reviews
@@ -127,14 +154,29 @@ paths:
                   $ref: '#/components/schemas/MyReview'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 components:
   securitySchemes:
+    microsoftIdTokenAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Microsoft Entra ID or personal Microsoft account ID token
     backendBearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
       description: Backend JWT returned by POST /v1/auth/sync
   schemas:
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: Backend JWT with the user's single role
+        user:
+          $ref: '#/components/schemas/User'
     CreateReviewRequest:
       type: object
       required: [overallRating, difficultyRating, workloadRating]
@@ -227,6 +269,9 @@ components:
           type: string
         role:
           type: string
+          enum: [student, staff, admin]
   responses:
     Unauthorized:
       description: Authentication is required
+    Forbidden:
+      description: Email is not eligible to log in or the user's role is not permitted
