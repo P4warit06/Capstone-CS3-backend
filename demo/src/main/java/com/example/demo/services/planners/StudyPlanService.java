@@ -259,13 +259,8 @@ public class StudyPlanService {
                 .build();
     }
 
-    /** ปีการศึกษาที่วางแผนได้สูงสุด (ป.ตรี 4 ปี เรียนได้ไม่เกิน 8 ปี) — ตรงกับปุ่ม "เพิ่มปีการศึกษา" ฝั่ง FE */
     private static final int MAX_STUDY_YEAR = 8;
 
-    /**
-     * SCRUM-171: เพิ่มวิชาที่นักศึกษาเลือกเองลงแผน (study_plan_courses)
-     * เพิ่มได้เฉพาะเทอมที่ยังไม่ถึง และกันวิชาที่อยู่ในแผนแล้ว / ลงทะเบียนไปแล้ว
-     */
     @Transactional
     public StudyPlanDetailDto.Course addCourseToPlan(String email, Integer planId, AddPlanCourseRequestDto request) {
         User currentUser = findUserByEmail(email);
@@ -353,7 +348,6 @@ public class StudyPlanService {
         return findPlanCourseInDetails(email, planId, planCourse.getStudyPlanCourseId());
     }
 
-    /** SCRUM-172: ย้ายวิชาที่ผู้ใช้เพิ่มเองไปยังภาคเรียนในอนาคต */
     @Transactional
     public StudyPlanDetailDto.Course moveCourseInPlan(
             String email, Integer planId, Integer studyPlanCourseId, MovePlanCourseRequestDto request) {
@@ -415,7 +409,6 @@ public class StudyPlanService {
         return findPlanCourseInDetails(email, planId, planCourse.getStudyPlanCourseId());
     }
 
-    /** SCRUM-172: ลบวิชาที่ผู้ใช้เพิ่มเองได้ทุกภาคเรียน */
     @Transactional
     public void removeCourseFromPlan(String email, Integer planId, Integer studyPlanCourseId) {
         User currentUser = findUserByEmail(email);

@@ -44,6 +44,12 @@ public class GlobalExceptionHandler {
                 .body(Map.of("code", ex.getCode(), "message", ex.getMessage()));
     }
 
+    @ExceptionHandler(StaffReviewException.class)
+    public ResponseEntity<Map<String, Object>> handleStaffReviewException(StaffReviewException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(Map.of("status", ex.getStatus().value(), "error", ex.getError(), "message", ex.getMessage()));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         log.error("Data integrity violation", ex);

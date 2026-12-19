@@ -110,10 +110,10 @@ class ReviewsServiceDisplayNameTest {
         Review aliasReview = review(2, true);
         ReviewRepository.ReviewStatsView reviewStats = stats();
         when(courseRepository.findByCourseCode("INT101")).thenReturn(Optional.of(course));
-        when(reviewRepository.findByCourse_CourseIdAndStatus(eq(11), eq(ReviewStatus.visible), any()))
+        when(reviewRepository.findByCourse_CourseIdAndStatus(eq(11), eq(ReviewStatus.approved), any()))
                 .thenReturn(new PageImpl<>(List.of(realNameReview, aliasReview), PageRequest.of(0, 5), 2));
-        when(reviewRepository.getStats(11, ReviewStatus.visible)).thenReturn(reviewStats);
-        when(reviewRepository.countByRating(11, ReviewStatus.visible)).thenReturn(List.of());
+        when(reviewRepository.getStats(11, ReviewStatus.approved)).thenReturn(reviewStats);
+        when(reviewRepository.countByRating(11, ReviewStatus.approved)).thenReturn(List.of());
 
         CourseReviewsResponseDto firstResponse = reviewsService.getCourseReviews("INT101", 0, 5, "latest");
 
@@ -194,7 +194,7 @@ class ReviewsServiceDisplayNameTest {
         review.setDifficultyRating(3);
         review.setWorkloadRating(2);
         review.setUseDisplayName(useDisplayName);
-        review.setStatus(ReviewStatus.visible);
+        review.setStatus(ReviewStatus.approved);
         return review;
     }
 
