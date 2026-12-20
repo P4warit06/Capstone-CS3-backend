@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:course-sort-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
@@ -46,6 +47,8 @@ class CourseRepositoryTest {
         Course visibleFive = saveCourse("DDD", "data course");
 
         saveReview(hiddenOnly, 5, ReviewStatus.hidden);
+        saveReview(hiddenOnly, 5, ReviewStatus.deleted);
+        saveReview(hiddenOnly, 5, ReviewStatus.flagged);
         saveReview(visibleFour, 4, ReviewStatus.approved);
         saveReview(visibleFour, 4, ReviewStatus.approved);
         saveReview(visibleFour, 4, ReviewStatus.approved);
@@ -62,6 +65,10 @@ class CourseRepositoryTest {
         List<ReviewRepository.CourseReviewStatsView> stats = reviewRepository.getStatsByCourseIds(
                 List.of(noReview.getCourseId(), hiddenOnly.getCourseId()), ReviewStatus.approved);
         assertEquals(List.of(), stats);
+
+        // หน้า Track: คะแนนเฉลี่ยนับเฉพาะ approved
+        assertNull(reviewRepository.getAverageRatingByCourseId(hiddenOnly.getCourseId(), ReviewStatus.VISIBLE_TO_STUDENTS));
+        assertEquals(4.0, reviewRepository.getAverageRatingByCourseId(visibleFour.getCourseId(), ReviewStatus.VISIBLE_TO_STUDENTS));
     }
 
     @Test

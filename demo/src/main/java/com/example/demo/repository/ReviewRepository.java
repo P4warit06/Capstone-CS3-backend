@@ -35,14 +35,13 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
         Double getAverageRating();
     }
 
-    // นับเฉพาะรีวิวที่แสดงอยู่ (ใช้ในหน้า Track)
-    @Query(value = """
-            SELECT AVG(overall_rating)
-            FROM reviews
-            WHERE course_id = :courseId
-              AND status = 'approved'
-            """, nativeQuery = true)
-    Double getAverageRatingByCourseId(@Param("courseId") Integer courseId);
+    // คะแนนเฉลี่ยของวิชา (ใช้ในหน้า Track) — ส่ง ReviewStatus.VISIBLE_TO_STUDENTS
+    @Query("""
+            SELECT AVG(r.overallRating)
+            FROM Review r
+            WHERE r.course.courseId = :courseId AND r.status = :status
+            """)
+    Double getAverageRatingByCourseId(@Param("courseId") Integer courseId, @Param("status") ReviewStatus status);
 
     @EntityGraph(attributePaths = "user")
     Page<Review> findByCourse_CourseIdAndStatus(Integer courseId, ReviewStatus status, Pageable pageable);
