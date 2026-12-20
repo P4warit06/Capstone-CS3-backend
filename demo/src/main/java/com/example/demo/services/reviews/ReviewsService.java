@@ -68,7 +68,7 @@ public class ReviewsService {
         Integer courseId = course.getCourseId();
 
         Page<Review> reviewPage = reviewRepository.findByCourse_CourseIdAndStatus(
-                courseId, ReviewStatus.approved, PageRequest.of(page, size, sorting));
+                courseId, ReviewStatus.VISIBLE_TO_STUDENTS, PageRequest.of(page, size, sorting));
 
         PagedResponseDto<ReviewDto> reviews = new PagedResponseDto<>(
                 reviewPage.getContent().stream().map(ReviewsService::toDto).toList(),
@@ -284,11 +284,11 @@ public class ReviewsService {
     }
 
     private ReviewSummaryDto buildSummary(Integer courseId) {
-        ReviewRepository.ReviewStatsView stats = reviewRepository.getStats(courseId, ReviewStatus.approved);
+        ReviewRepository.ReviewStatsView stats = reviewRepository.getStats(courseId, ReviewStatus.VISIBLE_TO_STUDENTS);
         long reviewCount = stats.getReviewCount() != null ? stats.getReviewCount() : 0;
 
         List<Long> ratingCounts = new ArrayList<>(Collections.nCopies(5, 0L));
-        for (ReviewRepository.RatingCountView row : reviewRepository.countByRating(courseId, ReviewStatus.approved)) {
+        for (ReviewRepository.RatingCountView row : reviewRepository.countByRating(courseId, ReviewStatus.VISIBLE_TO_STUDENTS)) {
             Integer rating = row.getRating();
             if (rating != null && rating >= 1 && rating <= 5) {
                 ratingCounts.set(rating - 1, row.getTotal());

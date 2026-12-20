@@ -86,7 +86,8 @@ public class TracksService {
                     List<TrackCourseDto> courseDtos = coursesInSemester.stream()
                             .map(tc -> {
                                 Course course = tc.getCourse();
-                                Double rating = reviewRepository.getAverageRatingByCourseId(course.getCourseId());
+                                Double rating = reviewRepository.getAverageRatingByCourseId(
+                                        course.getCourseId(), ReviewStatus.VISIBLE_TO_STUDENTS);
                                 
                                 // แปลง Integer เป็น String ก่อนส่งให้ TrackCourseDto
                                 String choiceGroupStr = tc.getChoiceGroup() != null ? String.valueOf(tc.getChoiceGroup()) : null;

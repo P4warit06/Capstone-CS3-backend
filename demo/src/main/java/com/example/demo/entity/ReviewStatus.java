@@ -7,5 +7,8 @@ public enum ReviewStatus {
     approved,
     flagged,
     hidden,
-    deleted
+    deleted;
+
+    /** สถานะเดียวที่ Student / Guest เห็น และนับในคะแนนเฉลี่ย / จำนวนรีวิว — ใช้ค่านี้ทุกที่ ห้าม hardcode */
+    public static final ReviewStatus VISIBLE_TO_STUDENTS = approved;
 }
