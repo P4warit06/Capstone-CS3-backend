@@ -11,7 +11,9 @@ import com.example.demo.entity.UserRole;
 import com.example.demo.exceptions.StaffReviewException;
 import com.example.demo.repository.ReviewRepository;
 import com.example.demo.repository.UserRepository;
+import com.example.demo.services.reviews.events.ReviewApprovedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -37,17 +39,20 @@ public class StaffReviewsService {
 
     private static final ZoneId BANGKOK = ZoneId.of("Asia/Bangkok");
 
-    // status ที่ใช้ filter ได้ (PENDING ยังไม่ใช้จนกว่าจะมี AI Scanner)
-    private static final Set<ReviewStatus> FILTERABLE =
-            EnumSet.of(ReviewStatus.approved, ReviewStatus.flagged, ReviewStatus.hidden, ReviewStatus.deleted);
+    // status ที่ใช้ filter ได้ — SCRUM-295: เพิ่ม pending (รีวิวที่รอ AI Scanner)
+    private static final Set<ReviewStatus> FILTERABLE = EnumSet.of(ReviewStatus.pending,
+            ReviewStatus.approved, ReviewStatus.flagged, ReviewStatus.hidden, ReviewStatus.deleted);
 
     private static final Set<ReviewStatus> HIDEABLE = EnumSet.of(ReviewStatus.approved, ReviewStatus.flagged);
     private static final Set<ReviewStatus> UNHIDEABLE = EnumSet.of(ReviewStatus.hidden);
+    // SCRUM-295: Staff ยืนยันรีวิวที่ AI flag ผิด หรือที่ยังค้าง pending
+    private static final Set<ReviewStatus> APPROVABLE = EnumSet.of(ReviewStatus.flagged, ReviewStatus.pending);
     private static final Set<ReviewStatus> DELETABLE =
             EnumSet.of(ReviewStatus.approved, ReviewStatus.flagged, ReviewStatus.hidden);
 
     private final ReviewRepository reviewRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public PagedResponseDto<StaffReviewDto> getReviews(
@@ -102,6 +107,18 @@ public class StaffReviewsService {
         Review review = findReviewForUpdate(reviewId);
         requireState(review, UNHIDEABLE);
         moderate(review, ReviewStatus.approved, staff, review.getModerationReason());
+        eventPublisher.publishEvent(new ReviewApprovedEvent(review.getReviewId()));
+        return toDto(review);
+    }
+
+    /** SCRUM-295: flagged / pending → approved (ไม่มี body) — เหตุผลเดิมจาก AI เก็บไว้ */
+    @Transactional
+    public StaffReviewDto approve(String email, Integer reviewId) {
+        User staff = findStaff(email);
+        Review review = findReviewForUpdate(reviewId);
+        requireState(review, APPROVABLE);
+        moderate(review, ReviewStatus.approved, staff, review.getModerationReason());
+        eventPublisher.publishEvent(new ReviewApprovedEvent(review.getReviewId()));
         return toDto(review);
     }
 

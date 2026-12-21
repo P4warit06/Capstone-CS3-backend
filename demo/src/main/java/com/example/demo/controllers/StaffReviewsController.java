@@ -39,6 +39,12 @@ public class StaffReviewsController {
         return staffReviewsService.unhide(token.getSubject(), id);
     }
 
+    // SCRUM-295: ยืนยันรีวิวที่ AI flag / ค้าง pending
+    @PatchMapping("/{id}/approve")
+    public StaffReviewDto approve(@AuthenticationPrincipal Jwt token, @PathVariable Integer id) {
+        return staffReviewsService.approve(token.getSubject(), id);
+    }
+
     @DeleteMapping("/{id}")
     public StaffReviewDto delete(
             @AuthenticationPrincipal Jwt token,
