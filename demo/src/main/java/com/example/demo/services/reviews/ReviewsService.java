@@ -21,6 +21,9 @@ import com.example.demo.repository.RegistrarEnrollmentRepository;
 import com.example.demo.repository.RegistrarStudentRepository;
 import com.example.demo.repository.ReviewRepository;
 import com.example.demo.repository.UserRepository;
+import com.example.demo.services.reviews.events.ReviewApprovedEvent;
+import com.example.demo.services.reviews.events.ReviewSubmittedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -53,7 +56,8 @@ public class ReviewsService {
     private final UserRepository userRepository;
     private final RegistrarStudentRepository registrarStudentRepository;
     private final RegistrarEnrollmentRepository registrarEnrollmentRepository;
-    
+    private final ApplicationEventPublisher eventPublisher;
+
     @Transactional(readOnly = true)
     public CourseReviewsResponseDto getCourseReviews(String courseCode, int page, int size, String sort) {
         if (page < 0) {
@@ -80,6 +84,10 @@ public class ReviewsService {
         return new CourseReviewsResponseDto(buildSummary(courseId), reviews);
     }
 
+    /**
+     * SCRUM-298: มี comment → pending แล้วให้ AI ตรวจแบบ async หลัง commit (POST ไม่รอ AI)
+     * ไม่มี comment (ให้แค่คะแนน) → approved ทันที ไม่เรียก AI
+     */
     @Transactional
     public ReviewDto createReview(String email, String courseCode, CreateReviewRequestDto request) {
         String comment = validateAndNormalize(request);
@@ -103,13 +111,24 @@ public class ReviewsService {
         review.setWorkloadRating(request.workloadRating());
         review.setComment(comment);
         review.setUseDisplayName(Boolean.TRUE.equals(request.useDisplayName()));
-        review.setStatus(ReviewStatus.approved);
+        // DB default ยังเป็น approved — ต้อง set เองทุกครั้ง
+        review.setStatus(comment == null ? ReviewStatus.approved : ReviewStatus.pending);
+        review.setScanAttempts(0);
 
+        Review saved;
         try {
-            return toDto(reviewRepository.saveAndFlush(review));
+            saved = reviewRepository.saveAndFlush(review);
         } catch (DataIntegrityViolationException e) {
             throw new ReviewException(HttpStatus.CONFLICT, ReviewException.ALREADY_REVIEWED, "คุณรีวิววิชานี้ไปแล้ว");
         }
+
+        // listener ทำงานหลัง commit เท่านั้น (rollback = ไม่ตรวจ / ไม่ให้แต้ม)
+        if (saved.getStatus() == ReviewStatus.pending) {
+            eventPublisher.publishEvent(new ReviewSubmittedEvent(saved.getReviewId()));
+        } else {
+            eventPublisher.publishEvent(new ReviewApprovedEvent(saved.getReviewId()));
+        }
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -265,7 +284,8 @@ public class ReviewsService {
                 review.getWorkloadRating(),
                 review.getComment(),
                 review.isUseDisplayName(),
-                review.getCreatedAt()
+                review.getCreatedAt(),
+                review.getStatus() == null ? null : review.getStatus().name()
         );
     }
 

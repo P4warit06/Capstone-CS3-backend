@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -43,6 +44,7 @@ class ReviewsServiceDisplayNameTest {
     private static final String EMAIL = "student@ad.sit.kmutt.ac.th";
 
     @Mock private ReviewRepository reviewRepository;
+    @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private CourseRepository courseRepository;
     @Mock private UserRepository userRepository;
     @Mock private RegistrarStudentRepository registrarStudentRepository;
