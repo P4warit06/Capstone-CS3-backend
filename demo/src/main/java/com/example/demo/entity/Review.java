@@ -49,10 +49,15 @@ public class Review {
     private String comment;
 
     // Maps to the PostgreSQL enum type "review_status"
+    // SCRUM-298: default ฝั่ง Java เป็น pending (fail closed) — DB default ยังเป็น approved จึงต้อง set เองทุกครั้ง
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false, columnDefinition = "review_status")
-    private ReviewStatus status = ReviewStatus.approved;
+    private ReviewStatus status = ReviewStatus.pending;
+
+    // SCRUM-299: จำนวนครั้งที่ AI Scanner ตรวจแล้ว (เพิ่มด้วย conditional update เท่านั้น)
+    @Column(name = "scan_attempts", nullable = false)
+    private int scanAttempts = 0;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "moderated_by")
