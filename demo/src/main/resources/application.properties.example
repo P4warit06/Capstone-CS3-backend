@@ -9,4 +9,12 @@ spring.datasource.driver-class-name=org.postgresql.Driver
 # Development
 spring.jpa.hibernate.ddl-auto=validate
 spring.jpa.show-sql=true
-logging.level.org.hibernate.SQL=DEBUGazure.client-id=${AZURE_CLIENT_ID}
+logging.level.org.hibernate.SQL=DEBUG
+azure.client-id=${AZURE_CLIENT_ID}
+
+# AI Scanner (Typhoon) — ตั้งค่าผ่าน env เท่านั้น ห้าม commit key จริง
+# ไม่ตั้ง TYPHOON_API_KEY → แอปยัง start ได้ แต่รีวิวที่มี comment จะไม่ถูก approve อัตโนมัติ
+typhoon.api-key=${TYPHOON_API_KEY:}
+typhoon.model=${TYPHOON_MODEL:typhoon-v2.5-30b-a3b-instruct}
+typhoon.base-url=${TYPHOON_BASE_URL:https://api.opentyphoon.ai/v1}
+typhoon.read-timeout=${TYPHOON_READ_TIMEOUT:PT60S}

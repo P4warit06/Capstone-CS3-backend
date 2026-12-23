@@ -39,6 +39,14 @@ class SecurityRoleAuthorizationTest {
     }
 
     @Test
+    void scannerStatusIsStaffOnly() throws Exception {
+        mockMvc.perform(get("/v1/staff/review-scanner/status")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/v1/staff/review-scanner/status")
+                        .header("Authorization", bearerToken(UserRole.student)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void onlyAdminsCanUseAdminNamespace() throws Exception {
         mockMvc.perform(get("/v1/admin/test")
                         .header("Authorization", bearerToken(UserRole.staff)))

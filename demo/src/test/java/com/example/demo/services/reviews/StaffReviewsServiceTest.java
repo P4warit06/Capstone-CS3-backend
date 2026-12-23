@@ -11,6 +11,7 @@ import com.example.demo.entity.UserRole;
 import com.example.demo.exceptions.StaffReviewException;
 import com.example.demo.repository.ReviewRepository;
 import com.example.demo.repository.UserRepository;
+import com.example.demo.services.reviews.events.ReviewApprovedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -45,6 +47,7 @@ class StaffReviewsServiceTest {
     private static final String STUDENT_EMAIL = "student@ad.sit.kmutt.ac.th";
 
     @Mock private ReviewRepository reviewRepository;
+    @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private UserRepository userRepository;
 
     @InjectMocks private StaffReviewsService service;
@@ -141,6 +144,7 @@ class StaffReviewsServiceTest {
         assertEquals(3, result.moderatedBy().id());
         assertEquals("มีคำไม่สุภาพ", result.moderationReason());
         assertNotNull(result.moderatedAt());
+        verify(eventPublisher).publishEvent(new ReviewApprovedEvent(45));
     }
 
     @ParameterizedTest
@@ -152,6 +156,37 @@ class StaffReviewsServiceTest {
         StaffReviewException ex = assertThrows(StaffReviewException.class, () -> service.unhide(STAFF_EMAIL, 45));
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+    }
+
+    // ---------- approve (SCRUM-295) ----------
+
+    @ParameterizedTest
+    @EnumSource(value = ReviewStatus.class, names = {"flagged", "pending"})
+    void approveFromFlaggedOrPendingKeepsAiReasonAndPublishesEvent(ReviewStatus from) {
+        Review review = review(45, from);
+        review.setModerationReason("AI Scanner: spam");
+        givenStaff();
+        when(reviewRepository.findByIdForUpdate(45)).thenReturn(Optional.of(review));
+
+        StaffReviewDto result = service.approve(STAFF_EMAIL, 45);
+
+        assertEquals("APPROVED", result.status());
+        assertEquals(3, result.moderatedBy().id());
+        assertEquals("AI Scanner: spam", result.moderationReason());
+        assertEquals(ReviewStatus.approved, review.getStatus());
+        verify(reviewRepository).saveAndFlush(review);
+        verify(eventPublisher).publishEvent(new ReviewApprovedEvent(45));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ReviewStatus.class, names = {"approved", "hidden", "deleted"})
+    void approveFromOtherStatesIsConflict(ReviewStatus from) {
+        givenStaff();
+        when(reviewRepository.findByIdForUpdate(45)).thenReturn(Optional.of(review(45, from)));
+
+        assertEquals(HttpStatus.CONFLICT,
+                assertThrows(StaffReviewException.class, () -> service.approve(STAFF_EMAIL, 45)).getStatus());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     // ---------- delete ----------
@@ -245,7 +280,7 @@ class StaffReviewsServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"PENDING", "VISIBLE", "abc"})
+    @ValueSource(strings = {"VISIBLE", "abc"})
     void listWithInvalidStatusIsBadRequest(String status) {
         givenStaff();
 
@@ -254,6 +289,17 @@ class StaffReviewsServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
         assertEquals(StaffReviewException.INVALID_STATUS_FILTER, ex.getError());
+    }
+
+    @Test
+    void listCanFilterPendingReviews() {
+        givenStaff();
+        when(reviewRepository.findByStatus(eq(ReviewStatus.pending), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        service.getReviews(STAFF_EMAIL, "PENDING", null, null, null);
+
+        verify(reviewRepository).findByStatus(eq(ReviewStatus.pending), any(Pageable.class));
     }
 
     // ---------- helpers ----------

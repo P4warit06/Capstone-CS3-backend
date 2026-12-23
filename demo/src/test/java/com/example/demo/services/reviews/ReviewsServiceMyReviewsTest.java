@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
@@ -37,6 +38,7 @@ class ReviewsServiceMyReviewsTest {
     private static final String EMAIL = "student@ad.sit.kmutt.ac.th";
 
     @Mock private ReviewRepository reviewRepository;
+    @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private CourseRepository courseRepository;
     @Mock private UserRepository userRepository;
     @Mock private RegistrarStudentRepository registrarStudentRepository;

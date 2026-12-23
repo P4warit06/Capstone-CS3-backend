@@ -12,5 +12,6 @@ public record ReviewDto(
         String comment,
         boolean useDisplayName,
         LocalDateTime createdAt,
+        // PENDING / APPROVED / FLAGGED / ... (UPPER เหมือน StaffReviewDto)
         String status
 ) {}
