@@ -222,7 +222,7 @@ paths:
       security:
         - backendBearerAuth: []
       parameters:
-        - {name: status, in: query, required: false, schema: {type: string, enum: [APPROVED, FLAGGED, HIDDEN, DELETED]}}
+        - {name: status, in: query, required: false, schema: {type: string, enum: [PENDING, APPROVED, FLAGGED, HIDDEN, DELETED]}}
         - {name: courseCode, in: query, required: false, schema: {type: string}}
         - {name: page, in: query, required: false, schema: {type: integer, default: 0, minimum: 0}}
         - {name: size, in: query, required: false, schema: {type: integer, default: 20, minimum: 1, maximum: 100}}
@@ -274,6 +274,28 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/StaffError'}
         '409': {$ref: '#/components/responses/StaffError'}
+  /v1/staff/reviews/{id}/approve:
+    patch:
+      summary: "SCRUM-295: Approve a review held by the AI scanner (FLAGGED/PENDING -> APPROVED)"
+      security:
+        - backendBearerAuth: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Approved review, content: {application/json: {schema: {$ref: '#/components/schemas/StaffReview'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/StaffError'}
+        '409': {$ref: '#/components/responses/StaffError'}
+  /v1/staff/review-scanner/status:
+    get:
+      summary: "SCRUM-295: AI review scanner health for staff (no API key, no review text)"
+      security:
+        - backendBearerAuth: []
+      responses:
+        '200': {description: Scanner status, content: {application/json: {schema: {$ref: '#/components/schemas/ReviewScannerStatus'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /v1/staff/reviews/{id}:
     delete:
       summary: "SCRUM-290: Soft-delete a review (APPROVED/FLAGGED/HIDDEN -> DELETED)"
@@ -306,6 +328,30 @@ components:
       bearerFormat: JWT
       description: Backend JWT returned by POST /v1/auth/sync
   schemas:
+    ReviewScannerStatus:
+      type: object
+      properties:
+        state:
+          type: string
+          enum: [OK, DEGRADED, DOWN, NOT_CONFIGURED]
+          description: "DOWN = no Typhoon success in 15 min and (recent error or review pending > 15 min); DEGRADED = error in last hour or review pending > 5 min"
+        configured: {type: boolean, description: "TYPHOON_API_KEY is set (the key itself is never returned)"}
+        model: {type: string, example: typhoon-v2.5-30b-a3b-instruct}
+        lastSuccessAt: {type: string, format: date-time, nullable: true}
+        lastErrorAt: {type: string, format: date-time, nullable: true}
+        lastHour:
+          type: object
+          properties:
+            pass: {type: integer}
+            flag: {type: integer}
+            error: {type: integer}
+        errorsLastHour:
+          type: object
+          additionalProperties: {type: integer}
+          example: {TIMEOUT: 2, HTTP_429: 1}
+        pendingCount: {type: integer}
+        oldestPendingMinutes: {type: integer, nullable: true}
+        checkedAt: {type: string, format: date-time}
     ModerationReasonRequest:
       type: object
       required: [reason]

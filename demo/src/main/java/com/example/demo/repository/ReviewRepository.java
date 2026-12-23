@@ -134,6 +134,19 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
                                     @Param("reason") String reason,
                                     @Param("now") LocalDateTime now);
 
+    /** SCRUM-295 scanner status: จำนวนรีวิวที่รอ AI + เวลาส่งของรีวิวที่รอนานสุด */
+    @Query("""
+            SELECT COUNT(r) AS pendingCount, MIN(r.createdAt) AS oldestCreatedAt
+            FROM Review r
+            WHERE r.status = :status
+            """)
+    PendingBacklogView getPendingBacklog(@Param("status") ReviewStatus status);
+
+    interface PendingBacklogView {
+        Long getPendingCount();
+        LocalDateTime getOldestCreatedAt();
+    }
+
     /**
      * Retry job: id ของรีวิว pending ที่ไม่มีความเคลื่อนไหวเกิน cutoff และยังตรวจไม่ครบ
      * ใช้ partial index reviews(updated_at) WHERE status = 'pending' — ดึงแค่ id (ไม่มี N+1)
