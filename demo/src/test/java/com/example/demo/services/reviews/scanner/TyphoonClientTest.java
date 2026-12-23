@@ -53,7 +53,7 @@ class TyphoonClientTest {
                 .andExpect(header("Authorization", "Bearer test-key"))
                 .andExpect(jsonPath("$.model").value(MODEL))
                 .andExpect(jsonPath("$.temperature").value(0))
-                .andExpect(jsonPath("$.response_format.type").value("json_object"))
+                .andExpect(jsonPath("$.response_format").doesNotExist())
                 .andRespond(withSuccess(completion("{\"verdict\":\"pass\",\"category\":null,\"reason\":\"รีวิวปกติ\"}"),
                         MediaType.APPLICATION_JSON));
 
@@ -172,6 +172,15 @@ class TyphoonClientTest {
         noCalls.verify();
         assertEquals(ScanVerdict.error, result.verdict());
         assertEquals("NOT_CONFIGURED", result.reason());
+    }
+
+    @Test
+    void blankModelFallsBackToTyphoon25Instruct() {
+        TyphoonProperties properties = new TyphoonProperties("test-key", "  ", null);
+
+        assertEquals("typhoon-v2.5-30b-a3b-instruct", properties.model());
+        assertEquals(TyphoonProperties.DEFAULT_BASE_URL, properties.baseUrl());
+        assertTrue(properties.isConfigured());
     }
 
     @Test

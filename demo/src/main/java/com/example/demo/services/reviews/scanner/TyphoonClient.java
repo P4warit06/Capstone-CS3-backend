@@ -78,7 +78,7 @@ public class TyphoonClient {
     public ScanResult scan(Integer reviewId, String courseName, String comment) {
         if (!properties.isConfigured()) {
             if (missingConfigWarned.compareAndSet(false, true)) {
-                log.warn("Typhoon API ยังไม่ได้ตั้งค่า (TYPHOON_API_KEY / TYPHOON_MODEL) — รีวิวจะไม่ถูก approve อัตโนมัติ");
+                log.warn("Typhoon API ยังไม่ได้ตั้งค่า (TYPHOON_API_KEY) — รีวิวจะไม่ถูก approve อัตโนมัติ");
             }
             return logged(reviewId, ScanResult.error("NOT_CONFIGURED", null, 0));
         }
@@ -119,7 +119,7 @@ public class TyphoonClient {
                 Map.of("role", "user", "content", userContent)));
         request.put("temperature", 0);
         request.put("max_tokens", MAX_TOKENS);
-        request.put("response_format", Map.of("type", "json_object"));
+        // ไม่ส่ง response_format: ไม่อยู่ใน parameter list ของ Typhoon docs — บังคับ JSON ด้วย system prompt แทน
         return request;
     }
 
