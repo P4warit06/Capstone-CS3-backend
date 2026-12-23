@@ -36,13 +36,13 @@ class CoursesServiceTest {
     void combinesSearchCategoryAndRatingSortInSingleRepositoryQuery() {
         Pageable pageable = PageRequest.of(0, 24, Sort.by("courseCode"));
         when(courseRepository.findCourses(eq("data"), eq(true), eq(true), eq(List.of("GE")), eq("rating,desc"),
-                eq(ReviewStatus.approved), any(Pageable.class)))
+                eq(ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS), any(Pageable.class)))
                 .thenReturn(Page.empty(PageRequest.of(0, 24)));
 
         coursesService.getAllCourses(" data ", "ge", "rating,desc", pageable);
 
         verify(courseRepository).findCourses(eq("data"), eq(true), eq(true), eq(List.of("GE")), eq("rating,desc"),
-                eq(ReviewStatus.approved), org.mockito.ArgumentMatchers.argThat(request ->
+                eq(ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS), org.mockito.ArgumentMatchers.argThat(request ->
                         request.getPageNumber() == 0 && request.getPageSize() == 24 && request.getSort().isUnsorted()));
     }
 
@@ -50,12 +50,12 @@ class CoursesServiceTest {
     void sendsEmptyQueryStringWhenSearchIsNotSpecified() {
         Pageable pageable = PageRequest.of(0, 24);
         when(courseRepository.findCourses(eq(""), eq(false), eq(false), eq(List.of("__NO_CATEGORY__")),
-                eq("courseCode,asc"), eq(ReviewStatus.approved), any(Pageable.class)))
+                eq("courseCode,asc"), eq(ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS), any(Pageable.class)))
                 .thenReturn(Page.empty(pageable));
 
         coursesService.getAllCourses(null, null, "courseCode,asc", pageable);
 
         verify(courseRepository).findCourses(eq(""), eq(false), eq(false), eq(List.of("__NO_CATEGORY__")),
-                eq("courseCode,asc"), eq(ReviewStatus.approved), any(Pageable.class));
+                eq("courseCode,asc"), eq(ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS), any(Pageable.class));
     }
 }

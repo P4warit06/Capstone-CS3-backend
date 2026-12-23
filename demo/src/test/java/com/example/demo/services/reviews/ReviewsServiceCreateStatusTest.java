@@ -82,7 +82,7 @@ class ReviewsServiceCreateStatusTest {
     void withCommentIsSavedPendingAndSubmittedForScan() {
         ReviewDto response = create("  เนื้อหาดีมาก  ");
 
-        assertEquals("pending", response.status());
+        assertEquals("PENDING", response.status());
         Review saved = savedReview();
         assertEquals(ReviewStatus.pending, saved.getStatus());
         assertEquals(0, saved.getScanAttempts());
@@ -97,7 +97,7 @@ class ReviewsServiceCreateStatusTest {
     void withoutCommentIsApprovedImmediatelyWithoutScan(String comment) {
         ReviewDto response = create(comment);
 
-        assertEquals("approved", response.status());
+        assertEquals("APPROVED", response.status());
         assertEquals(ReviewStatus.approved, savedReview().getStatus());
         verify(eventPublisher).publishEvent(new ReviewApprovedEvent(99));
         verifyNoMoreInteractions(eventPublisher);

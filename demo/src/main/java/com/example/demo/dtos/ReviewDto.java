@@ -12,6 +12,6 @@ public record ReviewDto(
         String comment,
         boolean useDisplayName,
         LocalDateTime createdAt,
-        // SCRUM-298: pending / approved / ... (ตัวเล็ก เหมือน MyReviewDto) — รายการฝั่ง Student เป็น approved เสมอ
+        // PENDING / APPROVED / FLAGGED / ... (UPPER เหมือน StaffReviewDto)
         String status
 ) {}

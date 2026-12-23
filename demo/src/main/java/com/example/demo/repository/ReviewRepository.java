@@ -25,11 +25,11 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
                    COUNT(r) AS reviewCount,
                    AVG(r.overallRating) AS averageRating
             FROM Review r
-            WHERE r.course.courseId IN :courseIds AND r.status = :status
+            WHERE r.course.courseId IN :courseIds AND r.status IN :statuses
             GROUP BY r.course.courseId
             """)
     List<CourseReviewStatsView> getStatsByCourseIds(@Param("courseIds") List<Integer> courseIds,
-                                                    @Param("status") ReviewStatus status);
+                                                    @Param("statuses") List<ReviewStatus> statuses);
 
     interface CourseReviewStatsView {
         Integer getCourseId();
@@ -37,16 +37,21 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
         Double getAverageRating();
     }
 
-    // คะแนนเฉลี่ยของวิชา (ใช้ในหน้า Track) — ส่ง ReviewStatus.VISIBLE_TO_STUDENTS
+    // Course averages and counts use the statuses included in public course statistics.
     @Query("""
             SELECT AVG(r.overallRating)
             FROM Review r
-            WHERE r.course.courseId = :courseId AND r.status = :status
+            WHERE r.course.courseId = :courseId AND r.status IN :statuses
             """)
-    Double getAverageRatingByCourseId(@Param("courseId") Integer courseId, @Param("status") ReviewStatus status);
+    Double getAverageRatingByCourseId(
+            @Param("courseId") Integer courseId, @Param("statuses") List<ReviewStatus> statuses);
 
     @EntityGraph(attributePaths = "user")
     Page<Review> findByCourse_CourseIdAndStatus(Integer courseId, ReviewStatus status, Pageable pageable);
+
+    @EntityGraph(attributePaths = "user")
+    Page<Review> findByCourse_CourseIdAndStatusIn(
+            Integer courseId, List<ReviewStatus> statuses, Pageable pageable);
 
     boolean existsByUserIdAndCourse_CourseId(Integer userId, Integer courseId);
 
@@ -149,17 +154,19 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
                    AVG(r.difficultyRating) AS averageDifficulty,
                    AVG(r.workloadRating) AS averageWorkload
             FROM Review r
-            WHERE r.course.courseId = :courseId AND r.status = :status
+            WHERE r.course.courseId = :courseId AND r.status IN :statuses
             """)
-    ReviewStatsView getStats(@Param("courseId") Integer courseId, @Param("status") ReviewStatus status);
+    ReviewStatsView getStats(
+            @Param("courseId") Integer courseId, @Param("statuses") List<ReviewStatus> statuses);
 
     @Query("""
             SELECT r.overallRating AS rating, COUNT(r) AS total
             FROM Review r
-            WHERE r.course.courseId = :courseId AND r.status = :status
+            WHERE r.course.courseId = :courseId AND r.status IN :statuses
             GROUP BY r.overallRating
             """)
-    List<RatingCountView> countByRating(@Param("courseId") Integer courseId, @Param("status") ReviewStatus status);
+    List<RatingCountView> countByRating(
+            @Param("courseId") Integer courseId, @Param("statuses") List<ReviewStatus> statuses);
 
     interface ReviewStatsView {
         Long getReviewCount();

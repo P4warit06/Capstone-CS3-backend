@@ -121,7 +121,7 @@ class ReviewScannerIntegrationTest {
         long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
 
         // POST คืนทันที ขณะที่ AI ยังค้างอยู่
-        assertEquals("pending", created.status());
+        assertEquals("PENDING", created.status());
         assertTrue(elapsedMs < 5_000, "POST waited for AI: " + elapsedMs + "ms");
         assertTrue(aiCalled.await(5, TimeUnit.SECONDS), "AI was not called after commit");
         assertTrue(aiThread.get().startsWith("review-scanner-"), aiThread.get());
@@ -139,7 +139,7 @@ class ReviewScannerIntegrationTest {
         ReviewDto created = reviewsService.createReview(EMAIL, course.getCourseCode(),
                 new CreateReviewRequestDto(5, 2, 2, "   ", true));
 
-        assertEquals("approved", created.status());
+        assertEquals("APPROVED", created.status());
         assertEquals(ReviewStatus.approved, status(created.reviewId()));
         verify(typhoonClient, after(300).never()).scan(any(), any(), any());
         assertEquals(1, events.stream(ReviewApprovedEvent.class).count());

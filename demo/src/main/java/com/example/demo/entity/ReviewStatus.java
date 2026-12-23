@@ -1,7 +1,8 @@
 package com.example.demo.entity;
 
+import java.util.List;
+
 // Lowercase on purpose: values must match the PostgreSQL enum "review_status" exactly
-// pending / flagged เผื่อ AI Scanner — หน้าเว็บแสดงเฉพาะ approved
 public enum ReviewStatus {
     pending,
     approved,
@@ -9,6 +10,6 @@ public enum ReviewStatus {
     hidden,
     deleted;
 
-    /** สถานะเดียวที่ Student / Guest เห็น และนับในคะแนนเฉลี่ย / จำนวนรีวิว — ใช้ค่านี้ทุกที่ ห้าม hardcode */
-    public static final ReviewStatus VISIBLE_TO_STUDENTS = approved;
+    /** Reviews included in course ratings and counts until staff moderation hides or deletes them. */
+    public static final List<ReviewStatus> STATUSES_COUNTED_IN_COURSE_STATS = List.of(approved, flagged);
 }

@@ -3,6 +3,7 @@ package com.example.demo.services.reviews;
 import com.example.demo.dtos.CourseReviewsResponseDto;
 import com.example.demo.dtos.CreateReviewRequestDto;
 import com.example.demo.entity.Course;
+import com.example.demo.entity.Review;
 import com.example.demo.entity.ReviewStatus;
 import com.example.demo.entity.User;
 import com.example.demo.exceptions.ReviewException;
@@ -34,7 +35,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** SCRUM-291: ฝั่ง Student เห็น / นับเฉพาะรีวิว approved */
+/** Student-visible reviews and course metrics include approved and flagged reviews. */
 @ExtendWith(MockitoExtension.class)
 class ReviewsServiceVisibilityTest {
 
@@ -59,28 +60,58 @@ class ReviewsServiceVisibilityTest {
     }
 
     @Test
-    void onlyStudentVisibleStatusIsApproved() {
-        assertEquals(ReviewStatus.approved, ReviewStatus.VISIBLE_TO_STUDENTS);
+    void approvedAndFlaggedReviewsCountInCourseStats() {
+        assertEquals(List.of(ReviewStatus.approved, ReviewStatus.flagged),
+                ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS);
     }
 
     @Test
-    void courseReviewsListAndSummaryUseApprovedOnly() {
+    void courseReviewsListAndSummaryIncludeApprovedAndFlagged() {
         when(courseRepository.findByCourseCode("INT101")).thenReturn(Optional.of(course));
-        when(reviewRepository.findByCourse_CourseIdAndStatus(eq(5), eq(ReviewStatus.approved), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of()));
+        User author = new User();
+        author.setFirstName("Test");
+        author.setLastName("Author");
+        Review approved = review(1, author, ReviewStatus.approved, 4);
+        Review flagged = review(2, author, ReviewStatus.flagged, 5);
+        when(reviewRepository.findByCourse_CourseIdAndStatusIn(
+                eq(5), eq(List.of(ReviewStatus.approved, ReviewStatus.flagged)), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(approved, flagged), org.springframework.data.domain.PageRequest.of(0, 5), 2));
         ReviewRepository.ReviewStatsView stats = mock(ReviewRepository.ReviewStatsView.class);
-        when(stats.getReviewCount()).thenReturn(0L);
-        when(reviewRepository.getStats(5, ReviewStatus.approved)).thenReturn(stats);
-        when(reviewRepository.countByRating(5, ReviewStatus.approved)).thenReturn(List.of());
+        when(stats.getReviewCount()).thenReturn(2L);
+        when(stats.getAverageRating()).thenReturn(4.5);
+        when(reviewRepository.getStats(5, ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS)).thenReturn(stats);
+        ReviewRepository.RatingCountView ratingFour = mock(ReviewRepository.RatingCountView.class);
+        when(ratingFour.getRating()).thenReturn(4);
+        when(ratingFour.getTotal()).thenReturn(1L);
+        ReviewRepository.RatingCountView ratingFive = mock(ReviewRepository.RatingCountView.class);
+        when(ratingFive.getRating()).thenReturn(5);
+        when(ratingFive.getTotal()).thenReturn(1L);
+        when(reviewRepository.countByRating(5, ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS))
+                .thenReturn(List.of(ratingFour, ratingFive));
 
         CourseReviewsResponseDto result = reviewsService.getCourseReviews("INT101", 0, 5, "latest");
 
-        // ไม่เหลือรีวิว approved: count = 0, คะแนนคงเป็น 0.0 (response เดิม FE แสดง "—" เมื่อ reviewCount = 0)
-        assertEquals(0, result.summary().reviewCount());
-        assertEquals(0.0, result.summary().averageRating());
-        assertEquals(List.of(0L, 0L, 0L, 0L, 0L), result.summary().ratingCounts());
-        assertEquals(0, result.reviews().getTotalElements());
-        verify(reviewRepository).findByCourse_CourseIdAndStatus(eq(5), eq(ReviewStatus.approved), any(Pageable.class));
+        assertEquals(2, result.summary().reviewCount());
+        assertEquals(4.5, result.summary().averageRating());
+        assertEquals(List.of(0L, 0L, 0L, 1L, 1L), result.summary().ratingCounts());
+        assertEquals(2, result.reviews().getTotalElements());
+        assertEquals("APPROVED", result.reviews().getContent().get(0).status());
+        assertEquals("FLAGGED", result.reviews().getContent().get(1).status());
+        verify(reviewRepository).findByCourse_CourseIdAndStatusIn(
+                eq(5), eq(List.of(ReviewStatus.approved, ReviewStatus.flagged)), any(Pageable.class));
+        verify(reviewRepository).getStats(5, ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS);
+    }
+
+    private static Review review(int id, User author, ReviewStatus status, int rating) {
+        Review review = new Review();
+        review.setReviewId(id);
+        review.setUser(author);
+        review.setUseDisplayName(true);
+        review.setStatus(status);
+        review.setOverallRating(rating);
+        review.setDifficultyRating(3);
+        review.setWorkloadRating(2);
+        return review;
     }
 
     @Test

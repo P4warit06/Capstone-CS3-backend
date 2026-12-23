@@ -39,6 +39,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -50,6 +51,8 @@ public class ReviewsService {
 
     private static final int MAX_PAGE_SIZE = 50;
     private static final int MAX_COMMENT_LENGTH = 2000;
+    private static final List<ReviewStatus> STUDENT_DISPLAY_STATUSES =
+            List.of(ReviewStatus.approved, ReviewStatus.flagged);
 
     private final ReviewRepository reviewRepository;
     private final CourseRepository courseRepository;
@@ -71,8 +74,8 @@ public class ReviewsService {
         Course course = findCourse(courseCode);
         Integer courseId = course.getCourseId();
 
-        Page<Review> reviewPage = reviewRepository.findByCourse_CourseIdAndStatus(
-                courseId, ReviewStatus.VISIBLE_TO_STUDENTS, PageRequest.of(page, size, sorting));
+        Page<Review> reviewPage = reviewRepository.findByCourse_CourseIdAndStatusIn(
+                courseId, STUDENT_DISPLAY_STATUSES, PageRequest.of(page, size, sorting));
 
         PagedResponseDto<ReviewDto> reviews = new PagedResponseDto<>(
                 reviewPage.getContent().stream().map(ReviewsService::toDto).toList(),
@@ -285,7 +288,7 @@ public class ReviewsService {
                 review.getComment(),
                 review.isUseDisplayName(),
                 review.getCreatedAt(),
-                review.getStatus() == null ? null : review.getStatus().name()
+                review.getStatus() == null ? null : review.getStatus().name().toUpperCase(Locale.ROOT)
         );
     }
 
@@ -304,11 +307,13 @@ public class ReviewsService {
     }
 
     private ReviewSummaryDto buildSummary(Integer courseId) {
-        ReviewRepository.ReviewStatsView stats = reviewRepository.getStats(courseId, ReviewStatus.VISIBLE_TO_STUDENTS);
+        ReviewRepository.ReviewStatsView stats =
+                reviewRepository.getStats(courseId, ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS);
         long reviewCount = stats.getReviewCount() != null ? stats.getReviewCount() : 0;
 
         List<Long> ratingCounts = new ArrayList<>(Collections.nCopies(5, 0L));
-        for (ReviewRepository.RatingCountView row : reviewRepository.countByRating(courseId, ReviewStatus.VISIBLE_TO_STUDENTS)) {
+        for (ReviewRepository.RatingCountView row :
+                reviewRepository.countByRating(courseId, ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS)) {
             Integer rating = row.getRating();
             if (rating != null && rating >= 1 && rating <= 5) {
                 ratingCounts.set(rating - 1, row.getTotal());
