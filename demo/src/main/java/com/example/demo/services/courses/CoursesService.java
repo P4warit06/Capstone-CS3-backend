@@ -50,7 +50,8 @@ public class CoursesService {
         List<String> queryCodes = codes.isEmpty() ? List.of("__NO_CATEGORY__") : codes;
         Pageable unsortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
         Page<Course> coursePage = courseRepository.findCourses(
-                query, hasQuery, !codes.isEmpty(), queryCodes, sort, ReviewStatus.VISIBLE_TO_STUDENTS, unsortedPageable);
+                query, hasQuery, !codes.isEmpty(), queryCodes, sort,
+                ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS, unsortedPageable);
         Map<Integer, ReviewRepository.CourseReviewStatsView> reviewStatsByCourseId = getReviewStats(coursePage.getContent());
         return coursePage.map(course -> mapToCourseDto(course, reviewStatsByCourseId.get(course.getCourseId())));
     }
@@ -88,7 +89,7 @@ public class CoursesService {
             return Collections.emptyMap();
         }
         Map<Integer, ReviewRepository.CourseReviewStatsView> reviewStatsByCourseId = new HashMap<>();
-        reviewRepository.getStatsByCourseIds(courseIds, ReviewStatus.VISIBLE_TO_STUDENTS)
+        reviewRepository.getStatsByCourseIds(courseIds, ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS)
                 .forEach(stats -> reviewStatsByCourseId.put(stats.getCourseId(), stats));
         return reviewStatsByCourseId;
     }

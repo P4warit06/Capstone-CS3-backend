@@ -11,5 +11,6 @@ public record ReviewDto(
         Integer workloadRating,
         String comment,
         boolean useDisplayName,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String status
 ) {}

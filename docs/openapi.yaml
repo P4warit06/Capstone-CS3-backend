@@ -106,6 +106,66 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/reviews/{reviewId}/reports:
+    post:
+      summary: Report a review as a student
+      security:
+        - backendBearerAuth: []
+      parameters:
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReviewReportRequest'
+      responses:
+        '201':
+          description: Report created and review flagged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewReport'
+        '400':
+          description: Invalid report reason or details
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Review not found
+        '409':
+          description: Review already reported by this student or is not reportable
+  /v1/staff/reviews/{reviewId}/reports:
+    get:
+      summary: Get the reports submitted for a review
+      security:
+        - backendBearerAuth: []
+      parameters:
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Reports for the review, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReviewReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Review not found
   /v1/courses/{courseCode}/reviews/me:
     get:
       summary: Get the authenticated user's review status for a course
@@ -303,6 +363,28 @@ components:
           type: boolean
           default: false
           description: When omitted, the review uses the author's real name.
+    CreateReviewReportRequest:
+      type: object
+      required: [reasonCode]
+      properties:
+        reasonCode:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Reason option selected by the student, for example SPAM or OTHER.
+        details:
+          type: string
+          nullable: true
+          maxLength: 2000
+    ReviewReport:
+      type: object
+      properties:
+        reportId: {type: integer}
+        reviewId: {type: integer}
+        reasonCode: {type: string}
+        details: {type: string, nullable: true}
+        reviewStatus: {type: string, enum: [FLAGGED]}
+        createdAt: {type: string, format: date-time}
     Review:
       type: object
       properties:
@@ -323,6 +405,9 @@ components:
         comment:
           type: string
           nullable: true
+        status:
+          type: string
+          enum: [PENDING, APPROVED, FLAGGED, HIDDEN, DELETED]
         createdAt:
           type: string
           format: date-time

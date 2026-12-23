@@ -87,7 +87,7 @@ public class TracksService {
                             .map(tc -> {
                                 Course course = tc.getCourse();
                                 Double rating = reviewRepository.getAverageRatingByCourseId(
-                                        course.getCourseId(), ReviewStatus.VISIBLE_TO_STUDENTS);
+                                        course.getCourseId(), ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS);
                                 
                                 // แปลง Integer เป็น String ก่อนส่งให้ TrackCourseDto
                                 String choiceGroupStr = tc.getChoiceGroup() != null ? String.valueOf(tc.getChoiceGroup()) : null;
