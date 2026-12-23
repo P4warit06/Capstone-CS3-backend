@@ -17,3 +17,4 @@ azure.client-id=${AZURE_CLIENT_ID}
 typhoon.api-key=${TYPHOON_API_KEY:}
 typhoon.model=${TYPHOON_MODEL:typhoon-v2.5-30b-a3b-instruct}
 typhoon.base-url=${TYPHOON_BASE_URL:https://api.opentyphoon.ai/v1}
+typhoon.read-timeout=${TYPHOON_READ_TIMEOUT:PT60S}
