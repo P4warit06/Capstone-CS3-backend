@@ -38,15 +38,15 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
             ORDER BY
               CASE WHEN :sort = 'rating,desc' AND (
                   SELECT COUNT(r0) FROM Review r0
-                  WHERE r0.course = c AND r0.status = :visibleStatus
+                  WHERE r0.course = c AND r0.status IN :countedStatuses
               ) = 0 THEN 1 ELSE 0 END ASC,
               CASE WHEN :sort = 'rating,desc' THEN (
                   SELECT AVG(r1.overallRating) FROM Review r1
-                  WHERE r1.course = c AND r1.status = :visibleStatus
+                  WHERE r1.course = c AND r1.status IN :countedStatuses
               ) END DESC,
               CASE WHEN :sort = 'reviewCount,desc' THEN (
                   SELECT COUNT(r2) FROM Review r2
-                  WHERE r2.course = c AND r2.status = :visibleStatus
+                  WHERE r2.course = c AND r2.status IN :countedStatuses
               ) END DESC,
               CASE WHEN :sort = 'courseCode,asc' THEN c.courseCode END ASC,
               CASE WHEN :sort = 'courseCode,desc' THEN c.courseCode END DESC,
@@ -73,7 +73,7 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
                              @Param("hasCodes") boolean hasCodes,
                              @Param("codes") List<String> codes,
                              @Param("sort") String sort,
-                             @Param("visibleStatus") ReviewStatus visibleStatus,
+                             @Param("countedStatuses") List<ReviewStatus> countedStatuses,
                              Pageable pageable);
 
 }

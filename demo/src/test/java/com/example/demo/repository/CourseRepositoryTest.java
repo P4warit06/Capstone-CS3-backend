@@ -13,7 +13,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:course-sort-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
@@ -40,7 +39,7 @@ class CourseRepositoryTest {
     private CurriculumVersion curriculumVersion;
 
     @Test
-    void ratingSortIgnoresHiddenReviewsAndPlacesUnratedCoursesLast() {
+    void ratingSortIncludesFlaggedAndIgnoresHiddenDeletedReviews() {
         Course noReview = saveCourse("AAA", "other course");
         Course hiddenOnly = saveCourse("BBB", "other course");
         Course visibleFour = saveCourse("CCC", "data course");
@@ -57,18 +56,22 @@ class CourseRepositoryTest {
 
         Page<Course> result = query(null, false, List.of("__NO_CATEGORY__"), "rating,desc", 0, 10);
 
-        assertEquals(List.of("DDD", "CCC", "AAA", "BBB"),
+        assertEquals(List.of("BBB", "DDD", "CCC", "AAA"),
                 result.getContent().stream().map(Course::getCourseCode).toList());
         Page<Course> countSorted = query(null, false, List.of("__NO_CATEGORY__"), "reviewCount,desc", 0, 10);
-        assertEquals(List.of("CCC", "DDD", "AAA", "BBB"),
+        assertEquals(List.of("CCC", "BBB", "DDD", "AAA"),
                 countSorted.getContent().stream().map(Course::getCourseCode).toList());
         List<ReviewRepository.CourseReviewStatsView> stats = reviewRepository.getStatsByCourseIds(
-                List.of(noReview.getCourseId(), hiddenOnly.getCourseId()), ReviewStatus.approved);
-        assertEquals(List.of(), stats);
+                List.of(noReview.getCourseId(), hiddenOnly.getCourseId()),
+                ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS);
+        assertEquals(1, stats.size());
+        assertEquals(hiddenOnly.getCourseId(), stats.get(0).getCourseId());
+        assertEquals(1L, stats.get(0).getReviewCount());
 
-        // หน้า Track: คะแนนเฉลี่ยนับเฉพาะ approved
-        assertNull(reviewRepository.getAverageRatingByCourseId(hiddenOnly.getCourseId(), ReviewStatus.VISIBLE_TO_STUDENTS));
-        assertEquals(4.0, reviewRepository.getAverageRatingByCourseId(visibleFour.getCourseId(), ReviewStatus.VISIBLE_TO_STUDENTS));
+        assertEquals(5.0, reviewRepository.getAverageRatingByCourseId(
+                hiddenOnly.getCourseId(), ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS));
+        assertEquals(4.0, reviewRepository.getAverageRatingByCourseId(
+                visibleFour.getCourseId(), ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS));
     }
 
     @Test
@@ -99,8 +102,8 @@ class CourseRepositoryTest {
     }
 
     private Page<Course> query(String q, boolean hasCodes, List<String> codes, String sort, int page, int size) {
-        return courseRepository.findCourses(q == null ? "" : q, q != null, hasCodes, codes, sort, ReviewStatus.approved,
-                PageRequest.of(page, size));
+        return courseRepository.findCourses(q == null ? "" : q, q != null, hasCodes, codes, sort,
+                ReviewStatus.STATUSES_COUNTED_IN_COURSE_STATS, PageRequest.of(page, size));
     }
 
     private Course saveCourse(String code, String name) {
